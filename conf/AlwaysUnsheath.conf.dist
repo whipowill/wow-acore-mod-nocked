@@ -1,0 +1,7 @@
+[worldserver]
+
+# 0=off 1=on
+AlwaysUnsheath.Enable = 1
+
+# only unsheath hunters, 0=off 1=on
+AlwaysUnsheath.HuntersOnlyEnable = 1

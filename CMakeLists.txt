@@ -1,0 +1,7 @@
+CU_SET_PATH("CMAKE_MOD_ALWAYSUNSHEATH_DIR" "${CMAKE_CURRENT_LIST_DIR}")
+
+AC_ADD_SCRIPT("${CMAKE_CURRENT_LIST_DIR}/src/ModAlwaysUnsheath.cpp")
+
+AC_ADD_SCRIPT_LOADER("AlwaysUnsheath" "${CMAKE_CURRENT_LIST_DIR}/src/ModAlwaysUnsheath.h")
+
+AC_ADD_CONFIG_FILE("${CMAKE_CURRENT_LIST_DIR}/conf/AlwaysUnsheath.conf.dist")
