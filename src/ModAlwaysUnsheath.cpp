@@ -1,4 +1,4 @@
-#include "ModDruidBuff.h"
+#include "ModAlwaysUnsheath.h"
 #include "ScriptMgr.h"
 #include "Config.h"
 #include "Unit.h"
