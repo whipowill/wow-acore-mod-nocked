@@ -20,13 +20,13 @@ public:
         {
             if (player->getClass() == CLASS_HUNTER)
             {
-                player->SetSheath(2);
+                player->SetSheath(SHEATH_STATE_RANGED);
             }
             else
             {
                 if (!is_hunters_only)
                 {
-                    player->SetSheath(1);
+                    player->SetSheath(SHEATH_STATE_MELEE);
                 }
             }
         }
