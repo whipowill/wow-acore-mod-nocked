@@ -3,7 +3,6 @@
 #include "Config.h"
 #include "Unit.h"
 #include "Player.h"
-#include "WorldSession.h"
 
 class AlwaysUnsheath : public PlayerScript
 {
@@ -22,33 +21,15 @@ public:
         {
             if (player->getClass() == CLASS_HUNTER)
             {
-                if (player->GetSheath() != SHEATH_STATE_RANGED)
-                {
-                    player->SetSheath(SHEATH_STATE_RANGED);
-                    SendSheathStateUpdate(player->GetSession(), SHEATH_STATE_RANGED);
-                }
+                player->SetSheath(SHEATH_STATE_RANGED);
             }
             else
             {
                 if (!is_hunters_only)
                 {
-                    if (player->GetSheath() != SHEATH_STATE_MELEE)
-                    {
-                        player->SetSheath(SHEATH_STATE_MELEE);
-                        SendSheathStateUpdate(player->GetSession(), SHEATH_STATE_MELEE);
-                    }
+                    player->SetSheath(SHEATH_STATE_MELEE);
                 }
             }
-        }
-    }
-
-    void SendSheathStateUpdate(WorldSession* session, SheathState sheathState)
-    {
-        if (session)
-        {
-            WorldPacket data(SMSG_SET_PLAYER_DECLINED_NAMES_RESULT, 1);
-            data << uint8(sheathState);
-            session->SendPacket(&data);
         }
     }
 };
