@@ -3,7 +3,7 @@
 #include "Config.h"
 #include "Unit.h"
 #include "Player.h"
-#include "PlayerSession.h"
+#include "WorldSession.h"
 
 class AlwaysUnsheath : public PlayerScript
 {
@@ -42,7 +42,7 @@ public:
         }
     }
 
-    void SendSheathStateUpdate(PlayerSession* session, SheathState sheathState)
+    void SendSheathStateUpdate(WorldSession* session, SheathState sheathState)
     {
         if (session)
         {
