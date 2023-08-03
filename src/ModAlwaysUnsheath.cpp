@@ -22,20 +22,20 @@ public:
         {
             if (player->getClass() == CLASS_HUNTER)
             {
-                if (player->GetSheath() != SheathState::SHEATH_STATE_RANGED)
+                if (player->GetSheath() != SHEATH_STATE_RANGED)
                 {
-                    player->SetSheath(SheathState::SHEATH_STATE_RANGED);
-                    SendSheathStateUpdate(player->GetSession(), SheathState::SHEATH_STATE_RANGED);
+                    player->SetSheath(SHEATH_STATE_RANGED);
+                    SendSheathStateUpdate(player->GetSession(), SHEATH_STATE_RANGED);
                 }
             }
             else
             {
                 if (!is_hunters_only)
                 {
-                    if (player->GetSheath() != SheathState::SHEATH_STATE_MELEE)
+                    if (player->GetSheath() != SHEATH_STATE_MELEE)
                     {
-                        player->SetSheath(SheathState::SHEATH_STATE_MELEE);
-                        SendSheathStateUpdate(player->GetSession(), SheathState::SHEATH_STATE_MELEE);
+                        player->SetSheath(SHEATH_STATE_MELEE);
+                        SendSheathStateUpdate(player->GetSession(), SHEATH_STATE_MELEE);
                     }
                 }
             }
