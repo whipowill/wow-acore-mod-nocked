@@ -1,0 +1,22 @@
+[worldserver]
+
+# 0=off 1=on
+Nocked.Enable = 1
+
+# 1 = from an unarmed state (after a dialog or loot), send both sheath presses in one script so the melee weapon is not drawn
+#     in between. If that does not land on the bow, it presses one at a time for the rest of the session.
+Nocked.BatchPresses = 1
+
+# 1 = hide a two-handed weapon whenever it is not in the hand (only what is drawn; the item itself is untouched), so the quiver
+#     gets its spot on the back. It shows again when it is drawn in melee.
+Nocked.HideTwoHander = 1
+
+# Most sheath presses per episode. If the bow is not out after this many, it stops and (with Debug on) tells you what it saw.
+Nocked.MaxPresses = 4
+
+# ms to wait after the client's last report before the next press (lets each draw animation finish; too short and the
+# client can skip a step)
+Nocked.SettleMs = 1000
+
+# 1 = print "Nocked: ..." lines in the player's own chat (what the client reported, each press, when it gave up)
+Nocked.Debug = 0
