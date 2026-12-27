@@ -1,4 +1,4 @@
-# Nocked
+# Nocked for AzerothCore
 
 An Azerothcore module for Hunters to always have their bow and quiver displayed.
 
