@@ -25,6 +25,27 @@ Warden must be on in `worldserver.conf`:
 
 The stock database already has Lua rows in `warden_checks`. The client must answer Warden.
 
+## Silence the sheath sounds (optional)
+
+Every time the bow comes back out, the client plays its sheath sound. The server can't stop that, so this module comes with six blank sound files that replace the sounds of drawing and putting away weapons and shields. This is the best I could do.
+
+Copy the `Data` folder from `client/` into your World of Warcraft folder, so the files end up here:
+
+```
+World of Warcraft/Data/Sound/interface/SheathMetal.wav
+World of Warcraft/Data/Sound/interface/SheathShield.wav
+World of Warcraft/Data/Sound/interface/SheathWood.wav
+World of Warcraft/Data/Sound/interface/UnsheathMetal.wav
+World of Warcraft/Data/Sound/interface/UnsheathShield.wav
+World of Warcraft/Data/Sound/interface/UnSheathWood.wav
+```
+
+Then restart the game. No patch file (`.MPQ`) is needed.
+
+- Each player has to do this on their own computer.
+- It silences these sounds for every character you see, not only your own hunter. Other sounds stay.
+- To get the sounds back, delete the six files and restart the game.
+
 ## Settings
 
 | Setting | Default | |
@@ -34,6 +55,7 @@ The stock database already has Lua rows in `warden_checks`. The client must answ
 | `Nocked.HideTwoHander` | `1` | Hide a two-handed weapon whenever it is not in the hand, so the quiver shows. |
 | `Nocked.MaxPresses` | `4` | Most sheath presses per episode before it gives up. |
 | `Nocked.SettleMs` | `1000` | Wait after the client's last report before the next press, so each draw animation finishes. |
+| `Nocked.FishingMs` | `4000` | Leave the weapon alone while fishing and this long after, so you can cast again before the bow comes out. |
 | `Nocked.Debug` | `0` | Print what the client reported and each press in the player's own chat. |
 
 ## Notes

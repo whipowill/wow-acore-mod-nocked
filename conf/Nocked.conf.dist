@@ -18,5 +18,9 @@ Nocked.MaxPresses = 4
 # client can skip a step)
 Nocked.SettleMs = 1000
 
+# ms to leave the weapon alone after fishing (counted from when the line comes in), so you can cast again before the bow comes
+# out. Nocked.SettleMs can come on top.
+Nocked.FishingMs = 4000
+
 # 1 = print "Nocked: ..." lines in the player's own chat (what the client reported, each press, when it gave up)
 Nocked.Debug = 0

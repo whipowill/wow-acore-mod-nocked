@@ -7,8 +7,11 @@
 #include "ScriptMgr.h"
 #include "Config.h"
 #include "Unit.h"
+#include "ObjectMgr.h"
 #include "Player.h"
 #include "Chat.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Warden.h"
 #include "WardenPayloadMgr.h"
 #include "World.h"
@@ -30,6 +33,8 @@
 // it is still drawn. That is the one place where the state is written here: it is set to unarmed, and once the player has
 // arrived the presses start over as after a login. If the client did still hold the bow, the presses go around to it again.
 //
+// Fishing. No presses while the line is out and for Nocked.FishingMs after it, so you can cast again before the bow comes out.
+//
 // Quiver. The client draws the quiver on the back, where a sheathed two-handed weapon is also drawn, and the weapon wins.
 // So a two-hander's VISIBLE item is blanked whenever it is not in the hand (the item itself is untouched).
 //
@@ -40,6 +45,7 @@ static bool s_batch = true;
 static bool s_hideTwoHander = true;
 static int32 s_maxPresses = 4;
 static int32 s_settleMs = 1000;     // wait this long after the client's last report before the next press (draw animation)
+static int32 s_fishingMs = 4000;    // no presses until this long after the fishing line came in
 static bool s_debug = false;
 
 constexpr float TELEPORT_MIN_DIST = 100.0f;       // on the same map: shorter jumps (Blink, dungeon portals) have no loading screen
@@ -60,6 +66,7 @@ public:
         s_hideTwoHander = sConfigMgr->GetOption<bool>("Nocked.HideTwoHander", true);
         s_maxPresses = std::max<int32>(1, sConfigMgr->GetOption<int32>("Nocked.MaxPresses", 4));
         s_settleMs = std::max<int32>(100, sConfigMgr->GetOption<int32>("Nocked.SettleMs", 1000));
+        s_fishingMs = std::max<int32>(0, sConfigMgr->GetOption<int32>("Nocked.FishingMs", 4000));
         s_debug = sConfigMgr->GetOption<bool>("Nocked.Debug", false);
     }
 };
@@ -78,6 +85,7 @@ struct NockedState : public DataMap::Base
     std::string trail;           // states seen during the episode (debug)
     bool teleported = false;     // a long teleport has begun: start over on arrival
     int32 arrivalWait = 0;       // ms left before the first press after it
+    int32 fishingWait = 0;       // ms left before the first press after fishing
     bool meleeHidden = false;    // the main hand's visible item is blanked
 };
 
@@ -202,6 +210,24 @@ static void DriveSheath(Player* player, NockedState* st, uint32 p_time)
     }
 }
 
+// The line is out: the player is channeling a spell that puts a bobber in the water.
+static bool IsFishing(Player const* player)
+{
+    uint32 const spellId = player->GetUInt32Value(UNIT_CHANNEL_SPELL);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return false;
+    for (SpellEffectInfo const& effect : info->Effects)
+    {
+        if (effect.Effect != SPELL_EFFECT_TRANS_DOOR)
+            continue;
+        GameObjectTemplate const* bobber = sObjectMgr->GetGameObjectTemplate(effect.MiscValue);
+        if (bobber && bobber->type == GAMEOBJECT_TYPE_FISHINGNODE)
+            return true;
+    }
+    return false;
+}
+
 static void StartOver(NockedState* st)
 {
     st->presses = 0;
@@ -261,6 +287,19 @@ public:
         if (st->arrivalWait > 0)
         {
             st->arrivalWait -= static_cast<int32>(p_time);
+            return;
+        }
+
+        if (IsFishing(player))
+            st->fishingWait = s_fishingMs;
+        else if (st->fishingWait > 0)
+            st->fishingWait -= static_cast<int32>(p_time);
+        if (st->fishingWait > 0)
+        {
+            // a new episode afterwards; "seen" stays, so a report from meanwhile still counts as one (allows the double press)
+            st->presses = 0;
+            st->lastTwice = false;
+            st->gaveUp = false;
             return;
         }
 
