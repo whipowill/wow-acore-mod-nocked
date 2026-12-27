@@ -4,12 +4,14 @@
  */
 
 #include "ModNocked.h"
+#include "Bag.h"
 #include "ScriptMgr.h"
 #include "Config.h"
 #include "Unit.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "Chat.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Warden.h"
@@ -38,6 +40,8 @@
 // Quiver. The client draws the quiver on the back, where a sheathed two-handed weapon is also drawn, and the weapon wins.
 // So a two-hander's VISIBLE item is blanked whenever it is not in the hand (the item itself is untouched).
 //
+// Ammo bag (Nocked.RequireQuiver). No quiver or ammo pouch in a bag slot, no shooting: every spell that fires a bow, gun or crossbow is refused.
+//
 // Needs Warden.Enabled = 1 and Warden.NumLuaChecks >= 1 (see the README).
 
 static bool s_enabled = true;
@@ -46,8 +50,11 @@ static bool s_hideTwoHander = true;
 static int32 s_maxPresses = 4;
 static int32 s_settleMs = 1000;     // wait this long after the client's last report before the next press (draw animation)
 static int32 s_fishingMs = 4000;    // no presses until this long after the fishing line came in
+static bool s_requireQuiver = false;
 static bool s_debug = false;
 
+constexpr int32 QUIVER_MESSAGE_MS = 5000;         // at most one "you need a quiver" in this time
+constexpr int32 RANGED_WEAPONS = (1 << ITEM_SUBCLASS_WEAPON_BOW) | (1 << ITEM_SUBCLASS_WEAPON_GUN) | (1 << ITEM_SUBCLASS_WEAPON_CROSSBOW);
 constexpr float TELEPORT_MIN_DIST = 100.0f;       // on the same map: shorter jumps (Blink, dungeon portals) have no loading screen
 constexpr int32 ARRIVAL_WAIT_MS = 1500;           // after a teleport, before the first press
 
@@ -67,6 +74,7 @@ public:
         s_maxPresses = std::max<int32>(1, sConfigMgr->GetOption<int32>("Nocked.MaxPresses", 4));
         s_settleMs = std::max<int32>(100, sConfigMgr->GetOption<int32>("Nocked.SettleMs", 1000));
         s_fishingMs = std::max<int32>(0, sConfigMgr->GetOption<int32>("Nocked.FishingMs", 4000));
+        s_requireQuiver = sConfigMgr->GetOption<bool>("Nocked.RequireQuiver", false);
         s_debug = sConfigMgr->GetOption<bool>("Nocked.Debug", false);
     }
 };
@@ -86,6 +94,7 @@ struct NockedState : public DataMap::Base
     bool teleported = false;     // a long teleport has begun: start over on arrival
     int32 arrivalWait = 0;       // ms left before the first press after it
     int32 fishingWait = 0;       // ms left before the first press after fishing
+    int32 quiverMessageWait = 0; // ms until "you need a quiver" may be shown again
     bool meleeHidden = false;    // the main hand's visible item is blanked
 };
 
@@ -228,6 +237,24 @@ static bool IsFishing(Player const* player)
     return false;
 }
 
+// Is this hunter kept from shooting: no quiver or ammo pouch (full or empty) in any of the bag slots?
+static bool LacksQuiver(Player const* player)
+{
+    if (!s_enabled || !s_requireQuiver || player->getClass() != CLASS_HUNTER)
+        return false;
+    for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (Bag const* bag = player->GetBagByPos(slot))
+            if (bag->GetTemplate()->Class == ITEM_CLASS_QUIVER)
+                return false;
+    return true;
+}
+
+// Auto Shot, the shots and stings, Volley: what asks for a bow, gun or crossbow. Not traps, aspects, Hunter's Mark or anything for the pet.
+static bool FiresWeapon(SpellInfo const* spell)
+{
+    return spell->EquippedItemClass == ITEM_CLASS_WEAPON && (spell->EquippedItemSubClassMask & RANGED_WEAPONS) && !spell->IsPassive();
+}
+
 static void StartOver(NockedState* st)
 {
     st->presses = 0;
@@ -270,6 +297,14 @@ public:
             RestoreMeleeVisual(player, st);     // switched off by a config reload: show a hidden two-hander again
             return;
         }
+
+        if (st->quiverMessageWait > 0)
+            st->quiverMessageWait -= static_cast<int32>(p_time);
+
+        // the quiver was taken off while Auto Shot was on
+        if (Spell const* repeating = player->GetCurrentSpell(CURRENT_AUTOREPEAT_SPELL))
+            if (FiresWeapon(repeating->GetSpellInfo()) && LacksQuiver(player))
+                player->InterruptSpell(CURRENT_AUTOREPEAT_SPELL);
 
         if (player->IsBeingTeleported())
             return;
@@ -319,8 +354,33 @@ public:
     }
 };
 
+class NockedSpell : public AllSpellScript
+{
+public:
+    NockedSpell() : AllSpellScript("NockedSpell", { ALLSPELLHOOK_ON_SPELL_CHECK_CAST }) { }
+
+    void OnSpellCheckCast(Spell* spell, bool /*strict*/, SpellCastResult& res) override
+    {
+        if (!s_requireQuiver || res != SPELL_CAST_OK || !spell->GetCaster() || !FiresWeapon(spell->GetSpellInfo()))
+            return;
+
+        Player* player = spell->GetCaster()->ToPlayer();
+        if (!player || !LacksQuiver(player))
+            return;
+
+        NockedState* st = player->CustomData.GetDefault<NockedState>("Nocked");
+        if (st->quiverMessageWait <= 0)
+        {
+            st->quiverMessageWait = QUIVER_MESSAGE_MS;
+            ChatHandler(player->GetSession()).SendNotification("You need a quiver or ammo pouch in a bag slot to shoot.");
+        }
+        res = SPELL_FAILED_DONT_REPORT;
+    }
+};
+
 void AddNockedScripts()
 {
     new NockedWorld();
+    new NockedSpell();
     new Nocked();
 }

@@ -1,70 +1,46 @@
 # Nocked
 
-An AzerothCore module for 3.3.5a. Hunters keep their bow (or gun, or crossbow) in hand, and their quiver on their back, whenever they are out of combat. After talking to an NPC, looting, riding or a loading screen the bow comes back out by itself.
+An Azerothcore module for Hunters to always have their bow and quiver displayed.
 
 ## How it works
 
-**Bow.** The client tells the server whenever it puts a weapon away or draws one, so the server knows the client's state. When a hunter is out of combat and the bow is not out, the module sends one line of Lua to the client through Warden, `ToggleSheath()`, which is the same as pressing the sheath key. It repeats until the bow is out (at most 4 presses). The key cycles unarmed, melee, ranged, so from unarmed (after a dialog or loot) both presses go out in one script and the melee weapon is not drawn in between. No addon and no client patch.
-
-Setting the state from the server instead, with no key press, was tried at length: the client takes it only some of the time, so this module always uses the key.
-
-**Quiver.** The client draws the quiver where a sheathed two-handed weapon is also drawn, and the weapon wins. The module hides a two-hander whenever it is not in the hand. Only what is drawn changes; the item and its stats are untouched. It shows again when it is drawn in melee.
+- **Bow:** when the bow is put away out of combat (after a dialog, loot, a ride or a loading screen), the server presses the sheath key for you through Warden until it is back out. No addon needed.
+- **Quiver:** a two-handed weapon on the back hides the quiver, so the module hides the weapon whenever it is not in the hand. Only the look changes.
+- **No quiver, no shooting (optional):** a hunter without a quiver or ammo pouch in a bag slot can't use a ranged weapon. Traps, aspects, melee and the pet still work.
 
 ## Install
 
 Put the folder in `modules/`, re-run CMake and rebuild. Copy `conf/Nocked.conf.dist` to `Nocked.conf` and edit it. There is no SQL to import.
 
-Warden must be on in `worldserver.conf`:
+Set this in `worldserver.conf`:
 
 | Setting | Value |
 |---|---|
 | `Warden.Enabled` | `1` |
 | `Warden.NumLuaChecks` | `1` or more |
-| `Warden.NumMemChecks`, `Warden.NumOtherChecks` | `0` (a Warden packet is capped at 500 bytes; leftover checks delay the script) |
+| `Warden.NumMemChecks`, `Warden.NumOtherChecks` | `0` (other checks delay the key press) |
 | `Warden.ClientCheckFailAction` | `0` (log only) |
-
-The stock database already has Lua rows in `warden_checks`. The client must answer Warden.
-
-## Silence the sheath sounds (optional)
-
-Every time the bow comes back out, the client plays its sheath sound. The server can't stop that, so this module comes with six blank sound files that replace the sounds of drawing and putting away weapons and shields. This is the best I could do.
-
-Copy the `Data` folder from `client/` into your World of Warcraft folder, so the files end up here:
-
-```
-World of Warcraft/Data/Sound/interface/SheathMetal.wav
-World of Warcraft/Data/Sound/interface/SheathShield.wav
-World of Warcraft/Data/Sound/interface/SheathWood.wav
-World of Warcraft/Data/Sound/interface/UnsheathMetal.wav
-World of Warcraft/Data/Sound/interface/UnsheathShield.wav
-World of Warcraft/Data/Sound/interface/UnSheathWood.wav
-```
-
-Then restart the game. No patch file (`.MPQ`) is needed.
-
-- Each player has to do this on their own computer.
-- It silences these sounds for every character you see, not only your own hunter. Other sounds stay.
-- To get the sounds back, delete the six files and restart the game.
 
 ## Settings
 
 | Setting | Default | |
 |---|---|---|
 | `Nocked.Enable` | `1` | Master switch. |
-| `Nocked.BatchPresses` | `1` | From unarmed, send both presses in one script so the melee weapon is not drawn in between. |
-| `Nocked.HideTwoHander` | `1` | Hide a two-handed weapon whenever it is not in the hand, so the quiver shows. |
-| `Nocked.MaxPresses` | `4` | Most sheath presses per episode before it gives up. |
-| `Nocked.SettleMs` | `1000` | Wait after the client's last report before the next press, so each draw animation finishes. |
-| `Nocked.FishingMs` | `4000` | Leave the weapon alone while fishing and this long after, so you can cast again before the bow comes out. |
-| `Nocked.Debug` | `0` | Print what the client reported and each press in the player's own chat. |
+| `Nocked.RequireQuiver` | `0` | `1`: no shooting without a quiver or ammo pouch in a bag slot. |
+| `Nocked.HideTwoHander` | `1` | Hide a two-handed weapon that is not in the hand, so the quiver shows. |
+| `Nocked.BatchPresses` | `1` | Skip drawing the melee weapon on the way to the bow. |
+| `Nocked.MaxPresses` | `4` | Key presses before it gives up. |
+| `Nocked.SettleMs` | `1000` | Wait between presses, in ms. |
+| `Nocked.FishingMs` | `4000` | Wait after fishing, in ms, so you can cast again. |
+| `Nocked.Debug` | `0` | Show each step in the player's chat. |
+
+## Silence the sheath sounds (optional)
+
+The client plays a sound each time the bow comes out. To silence it, copy the `Data` folder from `client/` into your World of Warcraft folder and restart the game. Each player does this on their own computer, and it silences these sounds for every character. Delete the six files in `Data/Sound/interface` to undo it.
 
 ## Notes
 
-- Only hunters with a ranged weapon equipped, and only out of combat. It leaves you alone while mounted, flying or dead.
-- You see the bow come out through the sheath animation after a dialog, loot or login.
-- Other players see the hunter without the two-hander on their back while it is not in the hand.
-- If the bow is never reached, turn on `Nocked.Debug` to see the states the client reported.
-- Other modules that use Warden payloads (for example AutoCast's retarget) can share it; this module uses payload ids 9201 and 9202.
+- Other modules can use Warden payloads too. This one uses ids 9201 and 9202.
 
 ## License
 

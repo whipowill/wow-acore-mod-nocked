@@ -22,5 +22,9 @@ Nocked.SettleMs = 1000
 # out. Nocked.SettleMs can come on top.
 Nocked.FishingMs = 4000
 
+# 1 = a hunter without a quiver or ammo pouch in a bag slot can not shoot at all (Auto Shot, every shot and sting, Volley). Either
+#     kind will do, for any weapon. Traps, aspects, melee and the pet are not affected.
+Nocked.RequireQuiver = 0
+
 # 1 = print "Nocked: ..." lines in the player's own chat (what the client reported, each press, when it gave up)
 Nocked.Debug = 0
